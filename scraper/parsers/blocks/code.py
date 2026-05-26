@@ -2,19 +2,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from guesslang import Guess
+from pygments.lexers import guess_lexer
 
 from scraper.formats.md import MarkdownBuilder
 from scraper.parsers.blocks.base import LessonBlock
 
-_GUESS: Guess | None = None
 
-
-def _get_guess() -> Guess:
-    global _GUESS
-    if _GUESS is None:
-        _GUESS = Guess()
-    return _GUESS
+def _guess_language(code: str) -> str | None:
+    try:
+        lexer = guess_lexer(code)
+        if lexer and lexer.aliases:
+            return lexer.aliases[0]
+        if lexer:
+            return lexer.name
+    except Exception:
+        pass
+    return None
 
 
 def _md_lang_tag(language_name: str | None) -> str | None:
@@ -61,7 +64,7 @@ class CodeBlock(LessonBlock):
         lang: str | None = None
         if code.strip():
             try:
-                lang = _md_lang_tag(_get_guess().language_name(code))
+                lang = _md_lang_tag(_guess_language(code))
             except Exception:
                 lang = None
 
