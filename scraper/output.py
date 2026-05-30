@@ -10,6 +10,34 @@ from scraper.models.course_scheme import CourseScheme
 logger = logging.getLogger(__name__)
 
 
+def sanitize_path(path: str | Path) -> Path:
+    """Sanitize each component of a path to ensure it is valid on Windows and other OSes.
+
+    Preserves drive letters (e.g. C:) and leading slashes while replacing forbidden characters
+    (< > : " | ? *) with hyphens in the directory/file components.
+    """
+    import re
+    p = Path(path)
+    parts = list(p.parts)
+    if not parts:
+        return p
+
+    start_idx = 0
+    if parts[0].endswith('\\') or parts[0].endswith('/'):
+        start_idx = 1
+    elif len(parts[0]) == 2 and parts[0][1] == ':':
+        start_idx = 1
+
+    for i in range(start_idx, len(parts)):
+        part = parts[i]
+        for char in '<>:"|?*':
+            part = part.replace(char, '-')
+        part = re.sub(r'-+', '-', part)
+        parts[i] = part.strip()
+
+    return Path(*parts)
+
+
 def write_course(
     course: CourseScheme,
     path: str | Path,
@@ -18,7 +46,7 @@ def write_course(
     output_format: OutputFormat | str | None = None,
     pdf_theme: PDFTheme = DEFAULT_PDF_THEME,
 ) -> None:
-    output_dir = Path(path)
+    output_dir = sanitize_path(path)
     output_dir.mkdir(parents=True, exist_ok=True)
     assets_dir = output_dir / 'assets'
 

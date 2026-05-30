@@ -80,7 +80,10 @@ def _normalize_course_name(raw: str) -> str:
     name = (raw or '').strip() or 'course'
     name = re.sub(r'\s+', ' ', name).strip()
     name = name.replace('/', '-').replace('\\', '-')
-    return name
+    for char in '<>:"|?*':
+        name = name.replace(char, '-')
+    name = re.sub(r'-+', '-', name)
+    return name.strip('.- ') or 'course'
 
 
 def run_setup_wizard() -> Config:
@@ -124,11 +127,13 @@ def run_setup_wizard() -> Config:
     if '/' not in output_path and '\\' not in output_path and not output_path.startswith('.'):
         output_path = f'./output/{output_path}'
 
+    from scraper.output import sanitize_path
+
     current.base_url = base_url
     current.course_name = course_name
     current.output_formats = output_formats
     current.pdf_theme = pdf_theme
     current.download_videos = download_videos
-    current.output_path = output_path or f'./output/{course_name}'
+    current.output_path = str(sanitize_path(output_path or f'./output/{course_name}'))
     print('\nConfig set for this run.\n')
     return current
